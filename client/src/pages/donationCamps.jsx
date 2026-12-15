@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
-import api from "../lib/api";
+import api, { apiErrorMessage } from "../lib/api";
+import { useApiUser, isOwner } from "../lib/useApiUser";
 import Sidebar from "../components/sideBar";
 import TopNavBar from "../components/navbar";
 import { MapPin, Search, CalendarIcon } from "lucide-react";
@@ -8,7 +9,7 @@ import NewDonationCamp from "../components/newCamp"
 import VerticalOptionsMenu from "../components/MoreVertical"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import EditCamp from "../components/EditCamp"
-import { useUser } from '@clerk/clerk-react';
+import { SignedIn } from '@clerk/clerk-react';
 
 function formatDate(date) {
     if (!date) return "";
@@ -20,7 +21,7 @@ function formatDate(date) {
 }
 
 const DonationCamps = () => {
-    const { user } = useUser();
+    const apiUser = useApiUser();
     const [locationFilter, setLocationFilter] = useState('');
     const [campData, setCampData] = useState([]);
     const [filteredData, setFilteredData] = useState([]);
@@ -67,7 +68,7 @@ const DonationCamps = () => {
             fetchData();
         } catch (error) {
             console.error(error);
-            alert('Failed to delete camp');
+            alert(apiErrorMessage(error, 'Failed to delete camp'));
         }
     };
 
@@ -82,7 +83,9 @@ const DonationCamps = () => {
                             <h1 className="text-2xl font-bold py-1">Blood Donation Camps</h1>
                             <p className="text-gray-500">Find and register for upcoming blood donation camps near you.</p>
                         </div>
-                        <NewDonationCamp onSubmit={fetchData} />
+                        <SignedIn>
+                            <NewDonationCamp onSubmit={fetchData} />
+                        </SignedIn>
                     </div>
 
                     <div className="p-4 bg-white rounded-lg shadow mb-6">
@@ -159,7 +162,7 @@ const DonationCamps = () => {
                                             </div>
                                         </div>
 
-                                        {user && camp.createdBy === user.id && (
+                                        {isOwner(apiUser, camp.createdBy) && (
                                             <div className="absolute top-2 right-2 z-10">
                                                 <VerticalOptionsMenu
                                                     onEdit={() => handleEdit(camp)}

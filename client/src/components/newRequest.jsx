@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import api from "../lib/api"
+import api, { apiErrorMessage } from "../lib/api"
 import { useUser } from "@clerk/clerk-react";
 import { CirclePlus } from 'lucide-react';
 import {Dialog,DialogContent,DialogFooter,DialogHeader,DialogTitle,DialogTrigger} from "@/components/ui/dialog"
@@ -36,7 +36,7 @@ const NewRequest = ({ onSubmit = (formData) => console.log("Submitted:", formDat
       onSubmit()
     } catch (error) {
       console.error(error)
-      alert("Failed to submit request");
+      alert(apiErrorMessage(error, "Failed to submit request"));
     }
   };
 

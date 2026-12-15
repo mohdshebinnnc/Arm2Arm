@@ -1,5 +1,5 @@
 import React from 'react';
-import api from "../lib/api";
+import api, { apiErrorMessage } from "../lib/api";
 import { DrawerClose } from "@/components/ui/drawer";
 import { Button } from "@/components/ui/button";
 import { MapPin, User, Hospital, Droplet, Tag } from 'lucide-react';
@@ -21,10 +21,8 @@ const RequestDetails = ({ item, context }) => {
       ? `Hello ${item.name}, I’ve seen your request and I’m available to donate blood. Please let me know how I can help.`
       : `Hello ${item.name}, your blood type is urgently needed. Kindly respond soon.`;
     try {
-      const response = await api.post("/api/sendSms", {
-        to: "+918139065748",
-        message
-      });
+      // The server sends to its configured contact number (TO_NUMBER)
+      const response = await api.post("/api/sendSms", { message });
       if (response.data.success) {
         alert("SMS sent successfully!");
       } else {
@@ -32,7 +30,7 @@ const RequestDetails = ({ item, context }) => {
       }
     } catch (error) {
       console.error(error);
-      alert(error.response?.data?.error || "An error occurred while sending the SMS.");
+      alert(apiErrorMessage(error, "An error occurred while sending the SMS."));
     }
   };
 
@@ -92,7 +90,7 @@ const RequestDetails = ({ item, context }) => {
           <User className="text-gray-500 mt-1 w-4 h-4 sm:w-5 sm:h-5" />
           <div>
             <p className="text-sm font-medium text-gray-700">Contact</p>
-            <p className="text-xs sm:text-sm text-gray-600">{item.contactNumber}</p>
+            <p className="text-xs sm:text-sm text-gray-600">{item.contactNumber || "Sign in to view contact details"}</p>
           </div>
         </div>
 
@@ -128,8 +126,8 @@ const RequestDetails = ({ item, context }) => {
             Respond to Request
           </Button>
 
-          {/* Contact button */}
-          <Dialog open={openDialog} onOpenChange={setOpenDialog}>
+          {/* Contact button (only when the contact number is visible to this user) */}
+          {item.contactNumber && <Dialog open={openDialog} onOpenChange={setOpenDialog}>
             <DialogTrigger asChild>
               <Button
                 variant="outline"
@@ -158,7 +156,7 @@ const RequestDetails = ({ item, context }) => {
                 </Button>
               </DialogFooter>
             </DialogContent>
-          </Dialog>
+          </Dialog>}
         </div>
       </div>
     </div>

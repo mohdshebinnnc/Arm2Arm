@@ -1,13 +1,15 @@
 const express=require("express")
 const {FindBlood}=require("../models/findBlood")
-const { authenticate, authorizeRoles } = require("../middleware/authentication")
+const { authenticate, optionalAuth, authorizeRoles } = require("../middleware/authentication")
 
 const findBloodRouter=express.Router()
 
 
-findBloodRouter.get("/",async(req,res)=>{
+findBloodRouter.get("/", optionalAuth, async(req,res)=>{
     try {
-        const datas=await FindBlood.find().sort({ createdAt: -1 })
+        const datas=await FindBlood.find().sort({ createdAt: -1 }).lean()
+        // Individual donors' phone numbers are only shown to signed-in users
+        if (!req.user) datas.forEach((d) => { if (d.requested_type === "Donor") delete d.contactNumber })
         res.send({ "message": "Successfully retrieved the data from the database", data:datas});
     } catch (error) {
         console.error(error); 

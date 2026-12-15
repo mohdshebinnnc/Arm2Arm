@@ -1,12 +1,10 @@
 import React from "react";
 import { Bell } from "lucide-react";
 import logo from "/logo.png";
-import { SignedIn, SignedOut, UserButton, useUser } from "@clerk/clerk-react";
+import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
 import { Link } from "react-router-dom";
 
 const TopNavBar = () => {
-  const { user } = useUser();
-  const userRole = user?.publicMetadata?.userType;
 
   return (
     <div className="sticky top-0 w-full bg-white h-14 flex items-center justify-between px-4 md:px-6 py-1 shadow-sm z-10">
@@ -30,9 +28,7 @@ const TopNavBar = () => {
             }}
             showName={false}
             userProfileMode="navigation"
-            userProfileUrl={
-              userRole === "hospital" ? "/hospital/profile" : "/user/profile"
-            }
+            userProfileUrl="/profile"
           />
         </SignedIn>
 

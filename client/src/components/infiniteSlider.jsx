@@ -1,5 +1,6 @@
 'use client';
 import { cn } from '@/lib/utils';
+// eslint-disable-next-line no-unused-vars -- `motion` is used as <motion.div> (core ESLint can't see JSX member usage)
 import { useMotionValue, animate, motion } from 'motion/react';
 import { useState, useEffect } from 'react';
 import useMeasure from 'react-use-measure';

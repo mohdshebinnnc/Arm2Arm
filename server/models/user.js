@@ -47,6 +47,17 @@ const userSchema = new mongoose.Schema(
       type: String,
       select: false,
     },
+    // Clerk user id of the account that owns this profile (set when the
+    // profile is created or linked from a signed-in Clerk session).
+    clerkId: {
+      type: String,
+    },
+    // Hospital / Blood-Banks accounts only get those permissions once an admin
+    // approves them (npm run approve-org). Never settable through the API.
+    orgApproved: {
+      type: Boolean,
+      default: false,
+    },
 
     
     // bloodRequests: [{

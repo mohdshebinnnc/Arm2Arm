@@ -1,13 +1,11 @@
 import React, { useState } from "react";
 import { Bell, Menu, X } from "lucide-react";
 import logo from "/logo.png";
-import { SignedIn, SignedOut, UserButton, useUser } from "@clerk/clerk-react";
+import { SignedIn, SignedOut, UserButton } from "@clerk/clerk-react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 
 const HomeNavbar = () => {
-    const { user } = useUser();
-    const userRole = user?.publicMetadata?.userType;
-    const location = useLocation();
+        const location = useLocation();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
     const links = [
@@ -67,9 +65,7 @@ const HomeNavbar = () => {
                 }}
                 showName={false}
                 userProfileMode="navigation"
-                userProfileUrl={
-                    userRole === "hospital" ? "/hospital/profile" : "/user/profile"
-                }
+                userProfileUrl="/profile"
                 />
             </SignedIn>
 
