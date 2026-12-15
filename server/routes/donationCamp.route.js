@@ -1,7 +1,10 @@
 const express=require("express")
 const mongoose=require("mongoose")
 const {DonationCamps}=require("../models/camps")
-const { authenticate, authorizeRoles } = require("../middleware/authentication")
+const { authenticate, authorizeRoles, ownerIds } = require("../middleware/authentication")
+
+// Fields a camp owner may edit (ownership / ids are never taken from the body)
+const EDITABLE_CAMP_FIELDS = ["requested_type", "name", "organization", "startDate", "endDate", "startTime", "endTime", "location", "contactNumber"]
 
 const donationCampRouter=express.Router()
 
@@ -46,9 +49,15 @@ donationCampRouter.get("/:id",async(req,res)=>{
 
 donationCampRouter.put("/:id", authenticate, authorizeRoles("Hospital", "Blood-Banks"), async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ error: "Invalid ID format" });
+        }
+        const updates = Object.fromEntries(
+            EDITABLE_CAMP_FIELDS.filter((field) => req.body[field] !== undefined).map((field) => [field, req.body[field]])
+        );
         const updatedCamp = await DonationCamps.findOneAndUpdate(
-            { _id: req.params.id, createdBy: String(req.user.userId) },
-            req.body,
+            { _id: req.params.id, createdBy: { $in: ownerIds(req.user) } },
+            updates,
             {new: true,runValidators: true,}
         );
         if (!updatedCamp) {
@@ -68,7 +77,7 @@ donationCampRouter.delete("/:id", authenticate, authorizeRoles("Hospital", "Bloo
         }
         const deletedCamp = await DonationCamps.findOneAndDelete({
             _id: id,
-            createdBy: String(req.user.userId),
+            createdBy: { $in: ownerIds(req.user) },
         });
         if (!deletedCamp) {
             return res.status(404).json({ error: "Camp not found" });

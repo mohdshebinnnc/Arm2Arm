@@ -13,6 +13,7 @@ import Home from "./pages/Home"
 import DonationCamps from "./pages/donationCamps" 
 import Profile from "./pages/Profile/Profile"
 import About from "./pages/About"
+import NotFound from "./pages/NotFound"
 
 
 function App() {
@@ -32,6 +33,7 @@ function App() {
             <Route path='/Leaderboard' element={<Leaderboard/>}/>
             <Route path='/Dashboard' element={<Dashboard/>}/>
             <Route path='/About' element={<About/>}/>
+            <Route path='*' element={<NotFound/>}/>
           {/* </Layout> */}
 
         </Routes>

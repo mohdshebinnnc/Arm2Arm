@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import api from "../lib/api";
+import api, { apiErrorMessage } from "../lib/api";
 import { CirclePlus } from 'lucide-react';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -47,7 +47,7 @@ const NewDonationCamp = ({ onSubmit = (formData) => console.log("Submitted:", fo
         onSubmit();
         } catch (error) {
         console.error(error);
-        alert("Failed to submit request");
+        alert(apiErrorMessage(error, "Failed to submit request"));
         }
     };
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useRef } from "react";
-import axios from "axios";
+import api from "../lib/api";
+import { useApiUser } from "../lib/useApiUser";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MapPin, Search, Filter, Users2, Droplet } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -20,15 +21,16 @@ const Findblood = () => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const drawerTitleRef = useRef(null);
+  const apiUser = useApiUser();
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const API_BASE_URL = import.meta.env.VITE_API_URL;
-        const findBloodResponse = await axios.get(`${API_BASE_URL}/findBlood`);
+        // Signed-in users (API session) also receive individual donors' phone numbers
+        const findBloodResponse = await api.get("/findBlood");
         const findBloodData = findBloodResponse.data.data;
 
-        const userResponse = await axios.get(`${API_BASE_URL}/user`);
+        const userResponse = await api.get("/user");
         const userData = userResponse.data;
 
         const findBloodDonors = findBloodData.filter(item => item.requested_type === "Donor");
@@ -53,7 +55,7 @@ const Findblood = () => {
     };
 
     fetchData();
-  }, []);
+  }, [apiUser?.userId]);
 
   const handleSearch = () => {
     const bloodType = bloodTypeFilter.toLowerCase();
@@ -221,7 +223,7 @@ const Findblood = () => {
                           Blood Type: <span className="font-medium">{donor.bloodType}</span>
                         </p>
                         <p className="text-sm text-gray-600">
-                          Contact: <span className="font-medium">{donor.contactNumber}</span>
+                          Contact: <span className="font-medium">{donor.contactNumber || "Sign in to view"}</span>
                         </p>
                         <p className="text-sm text-gray-600">
                           Location: <span className="font-medium">{donor.location}</span>

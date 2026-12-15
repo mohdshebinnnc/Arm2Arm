@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import api from "../lib/api";
+import api, { apiErrorMessage } from "../lib/api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -19,7 +19,7 @@ const EditRequest = ({ request, onSubmit }) => {
             onSubmit();
         } catch (error) {
             console.error(error);
-            alert('Failed to update request');
+            alert(apiErrorMessage(error, 'Failed to update request'));
         }
     };
 

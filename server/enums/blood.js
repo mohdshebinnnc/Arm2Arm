@@ -8,5 +8,8 @@ const BloodTypeEnums = [
     "O+",
     "O-"
   ];
-  
-  export default BloodTypeEnums;
+
+// CommonJS export (the server is a CommonJS project). `.default` keeps the
+// existing `const { default: BloodTypeEnums } = require(...)` imports working.
+module.exports = BloodTypeEnums;
+module.exports.default = BloodTypeEnums;

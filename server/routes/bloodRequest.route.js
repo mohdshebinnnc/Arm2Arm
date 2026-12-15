@@ -1,7 +1,7 @@
 const express=require("express")
 const {BloodRequest}=require("../models/bloodRequestSchema")
 const mongoose=require("mongoose")
-const { authenticate, authorizeRoles } = require("../middleware/authentication")
+const { authenticate, authorizeRoles, ownerIds } = require("../middleware/authentication")
 
 const requestRouter=express.Router()
 
@@ -19,7 +19,7 @@ requestRouter.get("/",async(req,res)=>{
 requestRouter.post("/", authenticate, authorizeRoles("Hospital", "Recipient", "Blood-Banks"), async(req,res)=>{
     try {
         const requestData=req.body
-        const requiredFields = ["requested_type", "name","contactNumber", "bloodType", "location", "units", "status","createdBy"];
+        const requiredFields = ["requested_type", "name","contactNumber", "bloodType", "location", "units", "status"];
         const missingFields = requiredFields.filter(field => !requestData[field]);
         if (missingFields.length > 0) {
             return res.status(400).json({ error: `Missing required fields: ${missingFields.join(", ")}` });
@@ -34,7 +34,10 @@ requestRouter.post("/", authenticate, authorizeRoles("Hospital", "Recipient", "B
 
     } catch (error) {
         console.error(error); 
-        res.status(500).send({ message:"Failed to retrieve the data" })
+        if (error.name === "ValidationError") {
+            return res.status(400).json({ error: error.message })
+        }
+        res.status(500).send({ message:"Failed to save the request" })
     }
 })
 
@@ -43,10 +46,14 @@ requestRouter.put("/:id", authenticate, authorizeRoles("Hospital", "Recipient", 
         const {id}=req.params
         const {requested_type, name,contactNumber,bloodType,location,units,status}=req.body
 
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({ error: "Invalid ID format" });
+        }
+
         const updatedRequest=await BloodRequest.findOneAndUpdate(
-            { _id: id, createdBy: String(req.user.userId) },
+            { _id: id, createdBy: { $in: ownerIds(req.user) } },
             { requested_type, name,contactNumber,bloodType,location,units,status },
-            { new: true }
+            { new: true, runValidators: true }
         )
 
         if (!updatedRequest) {
@@ -57,6 +64,9 @@ requestRouter.put("/:id", authenticate, authorizeRoles("Hospital", "Recipient", 
 
     } catch (error) {
         console.error(error);
+        if (error.name === "ValidationError" || error.name === "CastError") {
+            return res.status(400).json({ error: error.message });
+        }
         res.status(500).json({ error: "Server error during update" });  
     }
 })
@@ -70,14 +80,14 @@ requestRouter.delete("/:id", authenticate, authorizeRoles("Hospital", "Recipient
         }
         const deleteRequest=await BloodRequest.findOneAndDelete({
             _id: id,
-            createdBy: String(req.user.userId),
+            createdBy: { $in: ownerIds(req.user) },
         })
 
         if (!deleteRequest) {
             return res.status(404).json({ error: "Request not found" });
         }
 
-        res.json({ message: "Donor deleted successfully" });
+        res.json({ message: "Request deleted successfully" });
     } catch (error) {
         console.error(error);
         res.status(500).json({ error: "Server error during delete" });

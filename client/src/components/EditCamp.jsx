@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import api from "../lib/api";
+import api, { apiErrorMessage } from "../lib/api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -37,7 +37,7 @@ const EditCamp = ({ camp, onSubmit }) => {
             onSubmit();
         } catch (error) {
             console.error(error);
-            alert('Failed to update camp');
+            alert(apiErrorMessage(error, 'Failed to update camp'));
         }
     };
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import api from "../../lib/api";
+import api, { apiErrorMessage, exchangeClerkSession, setAuthToken } from "../../lib/api";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useUser } from "@clerk/clerk-react";
+import { useAuth, useUser } from "@clerk/clerk-react";
 import Header from "../../components/Header";
 import Sidebar from "../../components/sideBar";
 import TopNavBar from "../../components/navbar";
@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 
 const ProfilePage = () => {
     const { user, isLoaded } = useUser(); 
+    const { getToken } = useAuth();
 
     const [formData, setFormData] = useState({
         name: "",
@@ -23,6 +24,7 @@ const ProfilePage = () => {
         bloodType: "",
     });
     const [userId, setUserId] = useState(null);
+    const [roleApproved, setRoleApproved] = useState(true);
     const [error, setError] = useState(null);
 
     const handleChange = (field, value) => {
@@ -35,8 +37,12 @@ const ProfilePage = () => {
                 throw new Error("User email not available. Please ensure you are logged in.");
             }
 
-            const email = user.primaryEmailAddress.emailAddress;
-            const res = await api.get("/user", { params: { email } });
+            // Start (or refresh) the API session; null means no profile exists yet
+            const clerkToken = await getToken();
+            const apiUser = clerkToken ? await exchangeClerkSession(clerkToken) : null;
+            if (!apiUser) return; // new user: show the empty form to create a profile
+
+            const res = await api.get("/user/me");
 
             if (res.data) {
                 setFormData((prev) => ({
@@ -46,6 +52,7 @@ const ProfilePage = () => {
                     requested_type: res.data.requested_type || "",
                 }));
                 setUserId(res.data._id);
+                setRoleApproved(res.data.roleApproved !== false);
             }
         } catch (err) {
             console.error("Error fetching user profile:", err);
@@ -85,18 +92,27 @@ const ProfilePage = () => {
 
     const handleSubmit = async () => {
         try {
+            const clerkToken = await getToken();
             if (userId) {
-                await api.put(`/user/${userId}`, formData);
+                const res = await api.put(`/user/${userId}`, formData);
+                setRoleApproved(res.data.updatedUser?.roleApproved !== false);
+                // Refresh the API session so a changed role takes effect immediately
+                if (clerkToken) await exchangeClerkSession(clerkToken);
                 alert("Profile updated successfully!");
             } else {
-                const res = await api.post("/user/ProfileData", formData);
+                // Send the Clerk session so the new profile is linked to this account
+                const res = await api.post("/user/ProfileData", formData, {
+                    headers: clerkToken ? { Authorization: `Bearer ${clerkToken}` } : {},
+                });
                 setUserId(res.data.userId);
+                setRoleApproved(res.data.Data?.roleApproved !== false);
+                if (res.data.token) setAuthToken(res.data.token);
                 alert("Profile created successfully!");
             }
             setError(null);
         } catch (err) {
             console.error(err);
-            setError("Failed to save profile. Please try again.");
+            setError(apiErrorMessage(err, "Failed to save profile. Please try again."));
         }
     };
 
@@ -207,12 +223,17 @@ const ProfilePage = () => {
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="Donor">Donor</SelectItem>
-                                        <SelectItem value="Blood-Banks">Blood Bank</SelectItem>
-                                        <SelectItem value="Hospital">Hospital</SelectItem>
+                                        <SelectItem value="Blood-Banks">Blood Bank (needs admin approval)</SelectItem>
+                                        <SelectItem value="Hospital">Hospital (needs admin approval)</SelectItem>
                                         <SelectItem value="Recipient">Recipient</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
+                            {userId && !roleApproved && (
+                                <p className="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                                    Your {formData.requested_type} account is awaiting admin approval. Until then you can browse and respond like other users.
+                                </p>
+                            )}
                         </div>
 
                         <div className="mt-10">

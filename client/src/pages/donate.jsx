@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import api from "../lib/api";
+import api, { apiErrorMessage } from "../lib/api";
+import { useApiUser, isOwner } from "../lib/useApiUser";
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 dayjs.extend(relativeTime);
-import { useUser } from '@clerk/clerk-react';
+import { SignedIn, useUser } from '@clerk/clerk-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { MapPin, Search, Users2, Hospital } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -17,12 +18,12 @@ import EditRequest from "../components/EditRequest";
 import { RequestCard } from '../components/RequestCard';
 
 const Donate = () => {
-  const { user } = useUser();
+  const { isLoaded } = useUser();
+  const apiUser = useApiUser();
   const [hospitals, setHospitals] = useState([]);
   const [recipients, setRecipients] = useState([]);
   const [filteredHospital, setFilteredHospital] = useState([]);
   const [filteredRecipients, setFilteredRecipients] = useState([]);
-  const [statusFilter, setStatusFilter] = useState('');
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [bloodTypeFilter, setBloodTypeFilter] = useState('');
@@ -84,12 +85,12 @@ const Donate = () => {
       fetchRequest();
     } catch (error) {
       console.error(error);
-      alert('Failed to delete request');
+      alert(apiErrorMessage(error, 'Failed to delete request'));
     }
   };
 
-  if (!user) {
-    return <div>Loading user data...</div>;
+  if (!isLoaded) {
+    return <div className="p-6 text-gray-500">Loading...</div>;
   }
 
   return (
@@ -103,7 +104,9 @@ const Donate = () => {
               <h1 className="text-xl sm:text-2xl font-bold py-1">Donate Blood</h1>
               <p className="text-gray-500 text-sm sm:text-base">Your Donation Information</p>
             </div>
-            <NewRequest onSubmit={fetchRequest} />
+            <SignedIn>
+              <NewRequest onSubmit={fetchRequest} />
+            </SignedIn>
           </div>
 
           {/* Search Form */}
@@ -163,7 +166,6 @@ const Donate = () => {
                 <div className="w-full sm:w-auto">
                   <Select
                     onValueChange={(value) => {
-                      setStatusFilter(value);
                       const filteredHospitals = hospitals.filter((item) => !value || item.status === value);
                       const filteredRecipients = recipients.filter((item) => !value || item.status === value);
                       setFilteredHospital(filteredHospitals);
@@ -215,8 +217,8 @@ const Donate = () => {
                         key={request._id}
                         request={request}
                         onClick={handleCardClick}
-                        onEdit={request.createdBy === user.id ? () => handleEdit(request) : null}
-                        onDelete={request.createdBy === user.id ? () => handleDelete(request._id) : null}
+                        onEdit={isOwner(apiUser, request.createdBy) ? () => handleEdit(request) : null}
+                        onDelete={isOwner(apiUser, request.createdBy) ? () => handleDelete(request._id) : null}
                       />
                     ))}
                   </div>
@@ -237,8 +239,8 @@ const Donate = () => {
                         key={request._id}
                         request={request}
                         onClick={handleCardClick}
-                        onEdit={request.createdBy === user.id ? () => handleEdit(request) : null}
-                        onDelete={request.createdBy === user.id ? () => handleDelete(request._id) : null}
+                        onEdit={isOwner(apiUser, request.createdBy) ? () => handleEdit(request) : null}
+                        onDelete={isOwner(apiUser, request.createdBy) ? () => handleDelete(request._id) : null}
                       />
                     ))}
                   </div>

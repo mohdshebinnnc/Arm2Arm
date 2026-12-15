@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import api from "../lib/api";
+import { useApiUser } from "../lib/useApiUser";
 import { Link } from "react-router-dom";
 import Sidebar from "../components/sideBar";
 import TopNavBar from "../components/navbar";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 
 const Dashboard = () => {
     const { user } = useUser();
+    const apiUser = useApiUser();
     const [donorCount, setDonorCount] = useState(0);
     const [bloodBankCount, setBloodBankCount] = useState(0);
     const [campCount, setCampCount] = useState(0);
@@ -17,13 +19,14 @@ const Dashboard = () => {
     useEffect(() => {
         const fetchAllData = async () => {
             try {
-                const API_BASE_URL = import.meta.env.VITE_API_URL;
-                const email = user?.primaryEmailAddress?.emailAddress;
-                const userRes = await axios.get(`${API_BASE_URL}/user`, { params: { email } });
-                const fullUser = userRes.data;
-                if (fullUser?.name) setUserName(fullUser.name);
+                // Name from the user's own profile (needs an API session), else from Clerk
+                setUserName(user?.fullName || user?.firstName || "User");
+                if (apiUser) {
+                    const me = await api.get("/user/me").catch(() => null);
+                    if (me?.data?.name) setUserName(me.data.name);
+                }
 
-                const allUsersRes = await axios.get(`${API_BASE_URL}/user`);
+                const allUsersRes = await api.get("/user");
                 const users = allUsersRes.data || [];
 
                 const donors = users.filter((u) => u.requested_type === "Donor");
@@ -32,7 +35,7 @@ const Dashboard = () => {
                 setDonorCount(donors.length);
                 setBloodBankCount(banks.length);
 
-                const campRes = await axios.get(`${API_BASE_URL}/DonationCamps`);
+                const campRes = await api.get("/donationCamps");
                 const camps = campRes.data?.data || [];
                 setCampCount(camps.length);
             } catch (err) {
@@ -41,7 +44,7 @@ const Dashboard = () => {
         };
 
     if (user) fetchAllData();
-    }, [user]);
+    }, [user, apiUser]);
 
     return (
         <div>
